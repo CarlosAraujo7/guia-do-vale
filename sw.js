@@ -1,6 +1,6 @@
 // Rede primeiro, cache como reserva: atualiza sozinho e funciona sem internet.
-const CACHE='guia-vale-v2';
-const ARQ=['./','index.html','style.css','dados.js','conteudo.js','nucleo.js','arte.js','som.js','ia.js','app.js','manifest.webmanifest','icones/icone-192.png'];
+const CACHE='guia-vale-v3';
+const ARQ=['./','index.html','style.css','dados.js','conteudo.js','plano.js','nucleo.js','arte.js','som.js','ia.js','app.js','manifest.webmanifest','icones/icone-192.png'];
 const FONTES=['https://fonts.googleapis.com','https://fonts.gstatic.com'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ARQ.map(a=>new Request(a,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

@@ -8,6 +8,7 @@ Guia e álbum de progresso de Stardew Valley 1.6 para celular, em português. É
 - `som.js`: efeitos sonoros gerados na hora e animações de comemoração.
 - `ia.js`: conversa com o Gemini. Largam 3 modelos por pergunta e vale o primeiro a responder. A lista fica em `MODELOS`.
 - `conteudo.js`: textos escritos à mão (personagens, roteiro, festivais, plantações, nozes, recados).
+- `plano.js`: plano por dias do Centro Comunitário no ano 1, ligado aos conjuntos padrão.
 - `dados.js`: gerado por `python ferramentas/gerar_dados.py` a partir de `ferramentas/fontes/`. Não editar à mão.
 - `sw.js`: funcionamento sem internet. Ao publicar arquivos novos, inclua-os na lista `ARQ`.
 

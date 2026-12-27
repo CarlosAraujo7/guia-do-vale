@@ -6,7 +6,7 @@ const CORA=k=>`<svg class="cora ${k}" viewBox="0 0 9 8" shape-rendering="crispEd
 const REG={}, reg=i=>(REG[i.k]=i,i); // o que está na tela, para abrir ou marcar pela chave
 const cheio=i=>val(i)>=(i.max||1);
 const barra=(a,b)=>`<span class="barra"><i style="width:${pct(a,b)}%"></i></span>`;
-const casa=(i,q,qual)=>{reg(i);const v=cheio(i);return `<button class="casa${v?' tem':''}" data-k="${esc(i.k)}" aria-label="${esc(i.t)}${v?', marcado':''}"><span class="vao">${i.i?img(i.i):'<b class="ouro">G</b>'}${q>1?`<em>${q}</em>`:''}${qual?`<u class="q${qual}" title="Qualidade ${QUAL[qual]}"></u>`:''}</span><span class="nm">${esc(i.t)}</span></button>`};
+const casa=(i,q,qual)=>{reg(i);const v=i.pronto||cheio(i);return `<button class="casa${v?' tem':''}" data-k="${esc(i.k)}" aria-label="${esc(i.t)}${v?', marcado':''}"><span class="vao">${i.i?img(i.i):'<b class="ouro">G</b>'}${q>1?`<em>${q}</em>`:''}${qual?`<u class="q${qual}" title="Qualidade ${QUAL[qual]}"></u>`:''}</span><span class="nm">${esc(i.t)}</span></button>`};
 const casaItem=i=>D.itens[i]?`<button class="casa tem" data-item="${esc(i)}"><span class="vao">${img(i)}</span><span class="nm">${esc(nome(i))}</span></button>`:'';
 const medalha=(i,ic)=>{reg(i).ic=ic;const v=cheio(i);return `<button class="medalha${v?' tem':''}" data-k="${esc(i.k)}" aria-label="${esc(i.t)}${v?', marcado':''}">${img(ic)}<span>${esc(i.t)}</span>${i.max>1?`<em>${val(i)} de ${i.max}</em>`:''}</button>`};
 const anel=(href,ic,t,a,b,txt)=>`<a class="bloco${a>=b&&b?' ouro':''}" href="${href}"><span class="anel" style="--p:${pct(a,b)}"><span>${img(ic)}</span></span><b>${esc(t)}</b><small>${txt||`${a} de ${b}`}</small></a>`;
@@ -29,11 +29,13 @@ T.inicio=()=>{
   for(let n=0;n<=6;n++){const q=prox(e,d,n), quando=n===0?'Hoje':n===1?'Amanhã':`Em ${n} dias`;
     C.festivais.filter(x=>x[0]===q.e&&(x[1]===q.d||(n===0&&x[1]<q.d&&x[2]>=q.d))).forEach(x=>av.push(`<button class="aviso-card" data-dia-ver="${q.e}:${q.d}">${img('O:434','g')}<span><small>${quando}</small><b>${esc(x[3])}</b></span></button>`));
     C.pessoas.filter(p=>p.a[0]===q.e&&p.a[1]===q.d&&(p.id!=='Kent'||a>1)).forEach(p=>av.push(`<a class="aviso-card" href="#/pessoa/${p.id}">${rosto(p.id)}<span><small>${quando}, aniversário</small><b>${esc(p.n)}</b><span class="mini">${p.am.slice(0,4).map(i=>img(i,'p')).join('')}</span></span></a>`))}
-  const m=missoes()[0]; if(m)reg(m);
+  const m=missoes()[0]; if(m)reg(m);const cx=a===1&&agoraCC()[0], raros=[['Bulletin Board|Dye|10'],['Bulletin Board|Enchanter\'s|2'],['Bulletin Board|Chef\'s|2']].flatMap(i=>itensDe({i})).filter(o=>!entregue(o));
+  if(C.carrinho(e,d)&&raros.length)av.unshift(`<a class="aviso-card" href="#/plano">${img(raros[0].x[0],'g')}<span><small>Hoje, na floresta</small><b>Dia do carrinho</b><span class="mini">${raros.map(o=>img(o.x[0],'p')).join('')}</span></span></a>`);
   const falta=D.peixes.filter(p=>!p.a&&p.e.includes(e)&&p.e.length<4&&!S.c['pe:'+p.i]).map(p=>L.peixes.l.find(x=>x.i===p.i));
   return ['Guia do Vale',`
   <div class="placa-dia"><button data-acao="calendario" aria-label="Trocar o dia"><small>Ano ${a}</small><b>${e}, dia ${d}</b></button><button class="bt sol" data-acao="dormir">${svg(IC.lua)}Dormir</button></div>
   ${m?`<section class="painel missao"><small>Missão atual</small><h2>${esc(m.t)}</h2>${m.s?`<p>${esc(m.s)}</p>`:''}<div class="par"><button class="bt" data-marca="${esc(m.k)}">${svg(IC.certo)}Feito</button><a class="bt leve" href="#/trilha">Ver trilha</a></div></section>`:''}
+  ${cx?`<h2>Para o Centro Comunitário</h2><a class="painel etapa ${fase(cx)[0]}" href="#/plano"><span class="par2"><small>${esc(cx.e)}, até o dia ${cx.d[1]}</small><em>${fase(cx)[1]}</em></span><b class="tt">${esc(cx.t)}</b><span class="mini">${itensDe(cx).filter(o=>!entregue(o)&&D.itens[o.x[0]]).slice(0,7).map(o=>img(o.x[0],'p g2')).join('')}</span><small>Ver o plano do ano 1</small></a>`:''}
   ${av.length?`<h2>Vem aí</h2><div class="fila">${av.join('')}</div>`:''}
   ${falta.length?`<h2>Para pescar nesta estação</h2><div class="fila casas">${falta.map(i=>casa(i)).join('')}</div>`:''}
   <h2>Sua jornada</h2><a class="painel jornada" href="#/perfeicao">${img('O:434','g')}<span><small>${nivel(tot)}</small><b>${tot}% de perfeição</b>${barra(tot,100)}</span></a>
@@ -55,7 +57,7 @@ function album(k){const x=F[k],q=norm(x.q),v=L[k].l.filter(i=>(!q||norm(i.t+' '+
   return [...new Set(v.map(i=>i.g))].map(g=>{const s=v.filter(i=>i.g===g);return (g?`<h2>${esc(g)}</h2>`:'')+(s[0].i?`<div class="casas">${s.map(i=>casa(i)).join('')}</div>`:`<div class="medalhas">${s.map(i=>medalha(i,L[k].ic)).join('')}</div>`)}).join('')}
 
 const ICS={'Pantry':'O:24','Crafts Room':'O:20','Fish Tank':'O:145','Boiler Room':'O:334','Vault':'O:336','Bulletin Board':'O:79','Abandoned Joja Mart':'O:268'};
-T.centro=()=>['Centro Comunitário',`<section class="painel"><div class="par2"><b>Conjuntos do seu jogo</b>${seg([[0,'Padrão'],[1,'Remixado']],+S.remix,'data-remix')}</div>${S.remix?'<p class="fraco">Aparecem todos os conjuntos possíveis. Marque só os que saíram no seu.</p>':''}</section>
+T.centro=()=>['Centro Comunitário',`<section class="painel"><div class="par2"><b>Conjuntos do seu jogo</b>${seg([[0,'Padrão'],[1,'Remixado']],+S.remix,'data-remix')}</div>${S.remix?'<p class="fraco">Aparecem todos os conjuntos possíveis. Marque só os que saíram no seu.</p>':''}<a class="bt largo" href="#/plano">Plano para o primeiro ano</a></section>
   <div class="blocos">${D.salas.map(s=>anel('#/sala/'+encodeURIComponent(s.k),D.itens[ICS[s.k]]?ICS[s.k]:'O:268',s.n,sala(s).f,s.t)).join('')}</div>`,'#/colecoes'];
 const itemCC=(s,b,x,n)=>({k:bKey(s,b,n),t:x[0]==='-1'?fmt(x[1])+' ouros':nome(x[0]),s:`${b.n}: ${x[0]==='-1'?'pagar':x[1]+'x'}${x[0]!=='-1'&&x[2]?', qualidade '+QUAL[x[2]]+' ou melhor':''}`,i:D.itens[x[0]]?x[0]:null,cc:1});
 T.sala=k=>{const s=D.salas.find(s=>s.k===k);if(!s)return T.centro();const {bs,f:fe}=sala(s);
@@ -78,11 +80,34 @@ T.pessoa=id=>{const p=C.pessoas.find(p=>p.id===id);if(!p)return T.vila();
   ${p.ev.length?`<h2>Eventos de coração</h2>${p.ev.map(([h,t])=>{const k=`ev:${p.id}:${h}`,v=S.c[k];return `<button class="evento${v?' tem':''}" data-marca="${k}" aria-pressed="${!!v}"><span class="n">${CORA('on')}<b>${h}</b></span><span>${esc(t)}<small>${v?'Já vi':'Toque quando assistir'}</small></span></button>`}).join('')}`:''}
   <button class="bt leve largo" data-pergunta="Me fale da rotina de ${esc(p.n)}: onde encontrar em cada dia e como ganhar amizade rápido?">Perguntar sobre ${esc(p.n)}</button>`,'#/vila']};
 
-T.guias=()=>['Guias',`<div class="blocos dois">${[['#/trilha','BC:8','Trilha','Do dia 1 à perfeição'],['#/plantas','O:400','Plantações','O que dá mais lucro'],['#/calendario','O:591','Calendário','Festivais e aniversários'],['#/dicas','O:Book_WildSeeds','Dicas','O que mais confunde']].map(x=>`<a class="bloco grande" href="${x[0]}">${img(D.itens[x[1]]?x[1]:'O:434','xg')}<b>${x[2]}</b><small>${x[3]}</small></a>`).join('')}</div>`];
+T.guias=()=>['Guias',`<a class="painel jornada" href="#/plano">${img('O:268','g')}<span><small>Dia a dia, estação por estação</small><b>Centro Comunitário no ano 1</b></span></a><div class="blocos dois">${[['#/trilha','BC:8','Trilha','Do dia 1 à perfeição'],['#/plantas','O:400','Plantações','O que dá mais lucro'],['#/calendario','O:591','Calendário','Festivais e aniversários'],['#/dicas','O:Book_WildSeeds','Dicas','O que mais confunde']].map(x=>`<a class="bloco grande" href="${x[0]}">${img(D.itens[x[1]]?x[1]:'O:434','xg')}<b>${x[2]}</b><small>${x[3]}</small></a>`).join('')}</div>`];
 T.trilha=()=>{const atual=missoes()[0]?.k;let n=0;const X=[24,13,24,50,76,87,76,50];
   return ['Trilha',C.roteiro.map(g=>{const l=L.roteiro.l.filter(i=>i.g===g.t),f=l.filter(i=>S.c[i.k]).length,xs=l.map((_,i)=>X[(n+i)%8]);n+=l.length;const H=118,pts=xs.map((x,i)=>[x,i*H+31]);
     const cam=pts.map(([x,y],i)=>i?`C${pts[i-1][0]} ${y-H/2} ${x} ${y-H/2} ${x} ${y}`:`M${x} ${y}`).join('');
     return `<section class="capitulo"><div class="faixa"><b>${esc(g.t)}</b><em>${f} de ${l.length}</em></div><div class="caminho" style="height:${l.length*H}px"><svg viewBox="0 0 100 ${l.length*H}" preserveAspectRatio="none" aria-hidden="true"><path d="${cam}"/></svg>${l.map((i,j)=>{reg(i);const v=S.c[i.k],ag=i.k===atual;return `<button class="no${xs[j]>50?' esq':''}${v?' tem':ag?' agora':''}" style="--l:${xs[j]===50?'min(122px,33vw)':'min(180px,44vw)'};left:${xs[j]}%;top:${j*H+4}px" data-abre="${i.k}" aria-label="${esc(i.t)}${v?', feito':''}"><i>${v?svg(IC.certo):ag?galinha():j+1}</i><span>${esc(i.t)}</span></button>`}).join('')}</div></section>`}).join(''),'#/guias']};
+/* ---------- Plano do Centro Comunitário no ano 1 ---------- */
+const CCDE={};D.salas.forEach(s=>s.b.forEach(b=>{CCDE[s.k+'|'+b.k]=[s,b]}));
+const itensDe=x=>(x.i||[]).flatMap(r=>{const [s,b,ns]=r.split('|'),[S0,B]=CCDE[s+'|'+b];return ns.split(',').map(n=>({s:S0,b:B,x:B.x[n],n:+n}))});
+const entregue=o=>!!S.c[bKey(o.s,o.b,o.n)]||feito(o.s,o.b);
+const fimPlano=x=>x.i?itensDe(x).every(entregue):!!S.c['pl:'+x.c];
+const diaAno=(e,d)=>ESTS.indexOf(e)*28+d;
+function fase(x){const {e,d,a}=S.dia,h=diaAno(e,d),de=diaAno(x.e,x.d[0]),fim=diaAno(x.e,x.d[1]);
+  if(fimPlano(x))return ['feito','Feito'];
+  if(h<de&&a===1)return ['depois',x.e===e?`Em ${de-h} ${de-h===1?'dia':'dias'}`:'Mais tarde'];
+  if(a>1&&x.e!==e)return ['depois',x.e];if(h<de)return ['depois',`Em ${de-h} dias`];
+  if(h>fim)return ['passou',x.p?'Prazo passou: veja o plano B':'Prazo passou'];
+  const f=fim-h;return [x.x&&f<=5?'urgente':'agora',f===0?'Último dia':`${f===1?'Falta':'Faltam'} ${f} ${f===1?'dia':'dias'}`]}
+const agoraCC=()=>C.plano.filter(x=>['agora','urgente'].includes(fase(x)[0])).sort((a,b)=>(fase(b)[0]==='urgente')-(fase(a)[0]==='urgente')||(b.x||0)-(a.x||0)||a.d[1]-b.d[1]);
+const planoIA=()=>C.plano.filter(x=>['agora','urgente','passou'].includes(fase(x)[0])).map(x=>`${x.t} (${x.e}, dias ${x.d[0]} a ${x.d[1]}; falta: ${itensDe(x).filter(o=>!entregue(o)).map(o=>nome(o.x[0])).join(', ')||'fazer a etapa'})`).join('; ')||'nada em aberto';
+const etapa=x=>{const [f,txt]=fase(x),it=itensDe(x),n=it.filter(entregue).length;return `<section class="painel etapa ${f}"><div class="par2"><small>${x.d[0]===x.d[1]?`Dia ${x.d[0]}`:`Dias ${x.d[0]} a ${x.d[1]}`}</small><em>${txt}</em></div><h2>${esc(x.t)}</h2><p>${esc(x.s)}</p>${x.p&&f!=='feito'?`<p class="planob"><b>Plano B:</b> ${esc(x.p)}</p>`:''}
+  ${it.length?`<div class="casas">${it.map(o=>casa({...itemCC(o.s,o.b,o.x,o.n),pronto:entregue(o)},o.x[0]==='-1'?0:o.x[1],o.x[0]==='-1'?0:o.x[2])).join('')}</div>`:`<div class="selos">${selo('pl:'+x.c,'Marcar como feito','Feito')}</div>`}</section>`};
+T.plano=()=>{const x=f('plano',{e:S.dia.e}),l=C.plano.filter(p=>p.e===x.e),cc=totalCC(),ord={passou:0,urgente:0,agora:0,depois:1,feito:2};
+  return ['Centro no ano 1',`<section class="painel fino"><span><b>${cc[0]} de ${cc[1]} conjuntos</b><small>${S.dia.a===1?`${112-diaAno(S.dia.e,S.dia.d)} dias até o fim do ano 1`:`Você está no ano ${S.dia.a}: siga pela estação`}</small></span>${barra(...cc)}</section>
+  ${S.remix?'<p class="fraco aviso-r">O plano segue os conjuntos padrão. No remixado, parte dos itens muda: confira cada sala.</p>':''}
+  <div class="modo">${seg(ESTS.map(e=>[e,e]),x.e,'data-plano')}</div>${modoToque()}
+  ${[...l].sort((a,b)=>ord[fase(a)[0]]-ord[fase(b)[0]]).map(etapa).join('')}
+  <button class="bt leve largo" data-pergunta="Olhando o meu progresso, o que devo priorizar esta semana para completar o Centro Comunitário no primeiro ano?">Perguntar o que priorizar</button>
+  <p class="fraco meio">O resultado depende um pouco de sorte: repolho roxo, trufa e pé de coelho podem atrasar tudo.</p>`,'#/guias']};
 T.plantas=()=>{const x=f('plantas',{e:S.dia.e}), aqui=x.e===S.dia.e, resto=28-S.dia.d+1;
   const l=C.plantas.filter(p=>p[1].includes(x.e)).map(([i,es,d,r,v,c,o])=>{const n=r?1+Math.floor((27-d)/r):Math.floor(27/d), m=i==='O:258'?3:i==='O:282'?2:i==='O:433'?4:1, custo=r?c:c*n, dias=r?d+(n-1)*r:d*n;return {i,d,r,v,o,g:n>0?(n*m*v-custo)/dias:0,longa:d>27,tarde:aqui&&es.length===1&&d>=resto}}).sort((a,b)=>b.g-a.g), mx=Math.max(...l.map(p=>p.g),1);
   return ['Plantações',`<div class="filtros">${chips('plantas.e',[...ESTS,'Estufa'].map(e=>[e,e]),x.e)}</div><p class="fraco">Lucro por dia plantando no dia 1, em qualidade normal e sem fertilizante.${aqui?` Restam ${resto} dias nesta estação.`:''}</p>
@@ -165,7 +190,7 @@ const somar=(i,n,el)=>{const a=val(i),b=n?Math.max(0,Math.min(i.max,a+n)):(a+1)%
 /* ---------- Navegação ---------- */
 const rota=()=>{const [a,...b]=location.hash.slice(2).split('/');return [T[a]?a:'inicio',decodeURIComponent(b.join('/'))]};
 const MENU=[['inicio','Hoje','O:24'],['colecoes','Coleções','BC:130'],['conversa','Pipoca',''],['vila','Vila','@Abigail'],['guias','Guias','O:Book_WildSeeds']];
-const ABA={perfeicao:'inicio',buscar:'inicio',ajustes:'inicio',centro:'colecoes',sala:'colecoes',album:'colecoes',pessoa:'vila',plantas:'guias',calendario:'guias',dicas:'guias',trilha:'guias'};
+const ABA={perfeicao:'inicio',buscar:'inicio',ajustes:'inicio',centro:'colecoes',sala:'colecoes',album:'colecoes',pessoa:'vila',plantas:'guias',calendario:'guias',dicas:'guias',trilha:'guias',plano:'guias'};
 let cenaDe='';
 function cena(){const c=$('#cena'),on=rota()[0]==='inicio';c.hidden=!on;if(on&&cenaDe!==S.dia.e){cenaDe=S.dia.e;c.style.backgroundImage=`url(${paisagem(cenaDe)})`;
   c.innerHTML=`<i class="nuvem"></i><i class="nuvem b"></i>${Array.from({length:9},(_,i)=>`<i class="cai" style="left:${i*11+4}%;animation-delay:${-i*1.7}s;animation-duration:${9+i%4*2}s;background:${PAIS[cenaDe].f[i%2]}"></i>`).join('')}<button class="passeia" data-acao="cacareja" aria-label="Fazer carinho na galinha">${galinha()}</button>`}}
@@ -186,8 +211,8 @@ addEventListener('hashchange',()=>{const y=pos[location.hash]||0;atual=location.
   const a=rota()[0], no=a==='trilha'&&!y&&$('.no.agora');if(a==='conversa')conversa.length?descer():scrollTo(0,0);else if(no)no.scrollIntoView({block:'center'});else scrollTo(0,y);tela.focus({preventScroll:true})});
 
 const ACOES={
-  dormir(){const {e,d,a}=S.dia,n=prox(e,d,1);if($('.noite'))return;noite(`${n.e}, dia ${n.d}`,()=>{S.dia={...n,a:a+(e==='Inverno'&&d===28?1:0)};delete F.cal;salvar();redesenhar()})},
-  calendario(){abrirCal()},usardia(){S.dia={...abrir.x};delete F.cal;delete F.plantas;salvar();fechar();redesenhar();som('marcar')},
+  dormir(){const {e,d,a}=S.dia,n=prox(e,d,1);if($('.noite'))return;noite(`${n.e}, dia ${n.d}`,()=>{S.dia={...n,a:a+(e==='Inverno'&&d===28?1:0)};delete F.cal;delete F.plano;salvar();redesenhar()})},
+  calendario(){abrirCal()},usardia(){S.dia={...abrir.x};delete F.cal;delete F.plano;delete F.plantas;salvar();fechar();redesenhar();som('marcar')},
   fechar(){fechar()},cacareja(b){som('galinha');b.classList.remove('feliz');void b.offsetWidth;b.classList.add('feliz');faiscas(b,6,['#b5483f'])},
   som(){P.som=!P.som;salvarP();som('marcar');redesenhar()},tema(){P.tema=P.tema==='noite'?'dia':'noite';salvarP();som('toque');redesenhar()},
   limpar(){conversa=[];som('aba');desenhar(true)},
@@ -213,6 +238,7 @@ document.addEventListener('click',ev=>{
   if(d.modo){P.modo=d.modo;salvarP();return redesenhar()}
   if(d.remix){S.remix=d.remix==='1';salvar();return redesenhar()}
   if(d.modelo){const on=IA.fora.includes(d.modelo);if(!on&&modelos().filter(m=>!IA.fora.includes(m.id)).length<2)return avisar('Deixe pelo menos um modelo ligado.');IA.fora=on?IA.fora.filter(x=>x!==d.modelo):[...IA.fora,d.modelo];salvarIA();return redesenhar()}
+  if(d.plano){F.plano={e:d.plano};return redesenhar()}
   if(d.cal){F.cal={e:d.cal,d:d.cal===S.dia.e?S.dia.d:1};return redesenhar()}
   if(d.diaVer){const [e,n]=d.diaVer.split(':');if(rota()[0]==='calendario'){F.cal={e,d:+n};return redesenhar()}return abrir(()=>`<h1>${e}, dia ${n}</h1>${doDia(e,+n)}`)}
   if(d.esc){abrir.x.e=d.esc;return atualizar()}
